@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { IconName } from '../types/weather';
+import { useWeatherTheme } from '../theme/WeatherTheme';
 import WeatherSymbol from './WeatherSymbol';
 
 export type PageName = 'today' | 'forecast' | 'air' | 'saved';
@@ -17,8 +18,10 @@ const tabs: Array<{ name: PageName; label: string; icon: IconName }> = [
 ];
 
 export default function PageTabBar({ activePage, onChange }: Props) {
+  const theme = useWeatherTheme();
+
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { borderTopColor: theme.border, backgroundColor: theme.raisedSurface }]}>
       <View style={styles.tabs}>
         {tabs.map((tab) => {
           const active = activePage === tab.name;
@@ -30,8 +33,8 @@ export default function PageTabBar({ activePage, onChange }: Props) {
               onPress={() => onChange(tab.name)}
               style={styles.tab}
             >
-              <WeatherSymbol name={tab.icon} size={19} color={active ? '#A66D25' : '#92948C'} />
-              <Text style={[styles.label, active && styles.activeLabel]}>{tab.label}</Text>
+              <WeatherSymbol name={tab.icon} size={19} color={active ? theme.accentStrong : theme.subtle} />
+              <Text style={[styles.label, { color: active ? theme.accentStrong : theme.subtle }]}>{tab.label}</Text>
             </Pressable>
           );
         })}
@@ -41,9 +44,8 @@ export default function PageTabBar({ activePage, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  container: { borderTopWidth: 1, borderTopColor: '#ECEAE4', backgroundColor: '#FBFAF7' },
+  container: { borderTopWidth: 1 },
   tabs: { width: '100%', maxWidth: 620, alignSelf: 'center', flexDirection: 'row', paddingHorizontal: 14, paddingTop: 9, paddingBottom: 5 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 47, gap: 4 },
-  label: { color: '#92948C', fontSize: 10, fontWeight: '600' },
-  activeLabel: { color: '#7D5624', fontWeight: '700' },
+  label: { fontSize: 10, fontWeight: '600' },
 });

@@ -9,17 +9,23 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { SearchResult } from '../types/weather';
+import type { Place, SearchResult } from '../types/weather';
 import { searchPlaces } from '../services/openMeteo';
+import { useWeatherTheme } from '../theme/WeatherTheme';
+import { samePlace } from '../utils/weather';
 import WeatherSymbol from './WeatherSymbol';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
+  mode: 'current' | 'save';
+  savedPlaces: Place[];
   onSelect: (place: SearchResult) => void;
+  onSave: (place: SearchResult) => void;
 };
 
-export default function SearchModal({ visible, onClose, onSelect }: Props) {
+export default function SearchModal({ visible, onClose, mode, savedPlaces, onSelect, onSave }: Props) {
+  const theme = useWeatherTheme();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
@@ -51,49 +57,66 @@ export default function SearchModal({ visible, onClose, onSelect }: Props) {
     <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
+        <View style={[styles.sheet, { backgroundColor: theme.background }]}>
+          <View style={[styles.handle, { backgroundColor: theme.border }]} />
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Find your place</Text>
-              <Text style={styles.subtitle}>A little sunshine, wherever you are.</Text>
+              <Text style={[styles.title, { color: theme.text }]}>Find your place</Text>
+              <Text style={[styles.subtitle, { color: theme.muted }]}>
+                {mode === 'save' ? 'Add several cities to your saved places.' : 'A little sunshine, wherever you are.'}
+              </Text>
             </View>
-            <Pressable onPress={onClose} style={styles.close}><WeatherSymbol name="close" size={19} color="#45463F" /></Pressable>
+            <Pressable accessibilityLabel="Close city search" onPress={onClose} style={[styles.close, { backgroundColor: theme.control }]}><WeatherSymbol name="close" size={19} color={theme.text} /></Pressable>
           </View>
-          <View style={styles.inputWrap}>
-            <WeatherSymbol name="search" size={18} color="#74766E" />
+          <View style={[styles.inputWrap, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <WeatherSymbol name="search" size={18} color={theme.muted} />
             <TextInput
               autoFocus
               value={query}
               onChangeText={(value) => { setQuery(value); setError(''); setResults([]); }}
               onSubmitEditing={() => void runSearch()}
               placeholder="City, town or postcode"
-              placeholderTextColor="#8E8F88"
+              placeholderTextColor={theme.subtle}
               returnKeyType="search"
-              style={styles.input}
+              style={[styles.input, { color: theme.text }]}
             />
-            <Pressable accessibilityLabel="Search" onPress={() => void runSearch()} style={styles.submit}>
-              <Text style={styles.submitText}>GO</Text>
+            <Pressable accessibilityLabel="Search" onPress={() => void runSearch()} style={[styles.submit, { backgroundColor: theme.accent }]}>
+              <Text style={[styles.submitText, { color: theme.isDark ? '#202638' : '#35291B' }]}>GO</Text>
             </Pressable>
           </View>
           <ScrollView keyboardShouldPersistTaps="handled" style={styles.results}>
-            {searching ? <ActivityIndicator style={styles.spinner} color="#B7792D" /> : null}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {searching ? <ActivityIndicator style={styles.spinner} color={theme.accent} /> : null}
+            {error ? <Text style={[styles.error, { color: theme.dangerText }]}>{error}</Text> : null}
             {!searching && query.trim().length > 0 && results.length === 0 && !error ? (
-              <Text style={styles.noResults}>No places found. Try a nearby city.</Text>
+              <Text style={[styles.noResults, { color: theme.muted }]}>No places found. Try a nearby city.</Text>
             ) : null}
-            {results.map((result) => (
-              <Pressable key={result.id} onPress={() => onSelect(result)} style={styles.resultRow}>
-                <View style={styles.pin}><WeatherSymbol name="pin" size={17} color="#9B6F35" /></View>
-                <View style={styles.resultText}>
-                  <Text style={styles.resultName}>{result.name}</Text>
-                  <Text style={styles.resultCountry}>{[result.admin1, result.country].filter(Boolean).join(', ')}</Text>
-                </View>
-                <WeatherSymbol name="arrowUpRight" size={16} color="#8B7657" />
-              </Pressable>
-            ))}
+            {results.map((result) => {
+              const alreadySaved = savedPlaces.some((place) => samePlace(place, result));
+              const placeLabel = [result.name, result.admin1, result.country].filter(Boolean).join(', ');
+              return (
+                <Pressable
+                  key={result.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={mode === 'save' ? `${alreadySaved ? 'Already saved' : 'Add'} ${placeLabel}` : `View ${placeLabel} forecast`}
+                  disabled={mode === 'save' && alreadySaved}
+                  onPress={() => mode === 'save' ? onSave(result) : onSelect(result)}
+                  style={[styles.resultRow, { borderBottomColor: theme.divider }, alreadySaved && mode === 'save' && styles.savedRow]}
+                >
+                  <View style={[styles.pin, { backgroundColor: theme.accentSoft }]}><WeatherSymbol name="pin" size={17} color={theme.accentStrong} /></View>
+                  <View style={styles.resultText}>
+                    <Text style={[styles.resultName, { color: theme.text }]}>{result.name}</Text>
+                    <Text style={[styles.resultCountry, { color: theme.muted }]}>{[result.admin1, result.country].filter(Boolean).join(', ')}</Text>
+                  </View>
+                  {mode === 'save' ? (
+                    <Text style={[styles.addLabel, { color: theme.accentStrong }]}>{alreadySaved ? 'SAVED' : 'ADD'}</Text>
+                  ) : <WeatherSymbol name="arrowUpRight" size={16} color={theme.accentStrong} />}
+                </Pressable>
+              );
+            })}
           </ScrollView>
-          <Text style={styles.attribution}>Place names provided by Open-Meteo Geocoding API</Text>
+          <Text style={[styles.attribution, { color: theme.subtle }]}>
+            {mode === 'save' ? 'Tap different cities to add them to your list.' : 'Place names provided by Open-Meteo Geocoding API'}
+          </Text>
         </View>
       </View>
     </Modal>
@@ -102,24 +125,26 @@ export default function SearchModal({ visible, onClose, onSelect }: Props) {
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(30,31,27,0.45)', justifyContent: 'flex-end' },
-  sheet: { backgroundColor: '#F7F6F2', borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 30, maxHeight: '85%', minHeight: 330 },
-  handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#D8D6CE', alignSelf: 'center', marginBottom: 21 },
+  sheet: { borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 30, maxHeight: '85%', minHeight: 330 },
+  handle: { width: 38, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 21 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  title: { color: '#292B25', fontSize: 21, fontWeight: '700' },
-  subtitle: { color: '#85877F', fontSize: 12, marginTop: 4 },
-  close: { width: 34, height: 34, backgroundColor: '#ECEBE5', borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  inputWrap: { height: 52, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E5DE', flexDirection: 'row', alignItems: 'center', paddingLeft: 13, paddingRight: 6, marginBottom: 13 },
-  input: { flex: 1, color: '#292B25', fontSize: 14, height: '100%' },
-  submit: { backgroundColor: '#E8A951', borderRadius: 10, height: 38, minWidth: 45, alignItems: 'center', justifyContent: 'center' },
-  submitText: { color: '#35291B', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  title: { fontSize: 21, fontWeight: '700' },
+  subtitle: { fontSize: 12, marginTop: 4 },
+  close: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  inputWrap: { height: 52, borderRadius: 14, borderWidth: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 13, paddingRight: 6, marginBottom: 13 },
+  input: { flex: 1, fontSize: 14, height: '100%' },
+  submit: { borderRadius: 10, height: 38, minWidth: 45, alignItems: 'center', justifyContent: 'center' },
+  submitText: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
   results: { flexGrow: 0 },
   spinner: { marginVertical: 14 },
   error: { color: '#833D3B', fontSize: 12, marginVertical: 8 },
-  noResults: { color: '#85877F', fontSize: 12, paddingVertical: 14 },
-  resultRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#EAE8E1' },
-  pin: { width: 37, height: 37, borderRadius: 12, backgroundColor: '#F0E7D5', alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  noResults: { fontSize: 12, paddingVertical: 14 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1 },
+  pin: { width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   resultText: { flex: 1 },
-  resultName: { color: '#30312B', fontSize: 14, fontWeight: '600' },
-  resultCountry: { color: '#85877F', fontSize: 11, marginTop: 3 },
-  attribution: { color: '#A0A198', fontSize: 9, textAlign: 'center', marginTop: 17 },
+  resultName: { fontSize: 14, fontWeight: '600' },
+  resultCountry: { fontSize: 11, marginTop: 3 },
+  addLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 0.8, paddingVertical: 8, paddingHorizontal: 10 },
+  savedRow: { opacity: 0.65 },
+  attribution: { fontSize: 9, textAlign: 'center', marginTop: 17 },
 });

@@ -1,5 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { AirQuality } from '../types/weather';
+import { useWeatherTheme } from '../theme/WeatherTheme';
+import PollutantMetric from './PollutantMetric';
 import SectionTitle from './SectionTitle';
 import WeatherSymbol from './WeatherSymbol';
 
@@ -21,81 +23,70 @@ function getAirQualityStatus(aqi: number | null) {
 }
 
 export default function AirQualityCard({ airQuality, loading, error, onRetry }: Props) {
+  const theme = useWeatherTheme();
   const aqi = airQuality?.current.us_aqi ?? null;
   const status = getAirQualityStatus(aqi);
 
   return (
     <View style={styles.section}>
       <SectionTitle trailing="LOCAL CONDITIONS">Current readings</SectionTitle>
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: theme.surface }]}>
         {loading && !airQuality ? (
-          <View style={styles.loading}><ActivityIndicator color="#B7792D" /></View>
+          <View style={styles.loading}><ActivityIndicator color={theme.accent} /></View>
         ) : error && !airQuality ? (
           <View style={styles.errorRow}>
-            <Text style={styles.errorText}>{error}</Text>
-            <Pressable onPress={onRetry}><Text style={styles.retry}>RETRY</Text></Pressable>
+            <Text style={[styles.errorText, { color: theme.dangerText }]}>{error}</Text>
+            <Pressable onPress={onRetry}><Text style={[styles.retry, { color: theme.dangerText }]}>RETRY</Text></Pressable>
           </View>
         ) : (
           <>
             <View style={styles.summary}>
               <View style={styles.aqiWrap}>
-                <Text style={styles.aqi}>{aqi ?? '—'}</Text>
-                <Text style={styles.aqiLabel}>US AQI</Text>
+                <Text style={[styles.aqi, { color: theme.text }]}>{aqi ?? '—'}</Text>
+                <Text style={[styles.aqiLabel, { color: theme.muted }]}>US AQI</Text>
               </View>
               <View style={styles.statusWrap}>
                 <View style={styles.statusLine}>
                   <View style={[styles.statusDot, { backgroundColor: status.color }]} />
                   <Text style={[styles.status, { color: status.color }]}>{status.label}</Text>
                 </View>
-                <Text style={styles.advice}>{status.advice}</Text>
+                <Text style={[styles.advice, { color: theme.muted }]}>{status.advice}</Text>
               </View>
-              <WeatherSymbol name="wind" size={22} color="#A78A5D" />
+              <WeatherSymbol name="wind" size={22} color={theme.accent} />
             </View>
-            <View style={styles.divider} />
+            <View style={[styles.divider, { backgroundColor: theme.divider }]} />
             <View style={styles.pollutants}>
-              <Pollutant label="PM2.5" value={airQuality?.current.pm2_5} />
-              <Pollutant label="PM10" value={airQuality?.current.pm10} />
-              <Pollutant label="OZONE" value={airQuality?.current.ozone} />
+              <PollutantMetric label="PM2.5" value={airQuality?.current.pm2_5} />
+              <PollutantMetric label="PM10" value={airQuality?.current.pm10} />
+              <PollutantMetric label="OZONE" value={airQuality?.current.ozone} />
             </View>
-            {error ? <Text style={styles.staleNotice}>{error}</Text> : null}
+            {error ? <Text style={[styles.staleNotice, { color: theme.accentStrong }]}>{error}</Text> : null}
           </>
         )}
       </View>
-      <Text style={styles.unitNote}>Modeled estimates · particles and ozone in µg/m³ · US AQI scale</Text>
-    </View>
-  );
-}
-
-function Pollutant({ label, value }: { label: string; value: number | null | undefined }) {
-  return (
-    <View style={styles.pollutant}>
-      <Text style={styles.pollutantValue}>{value == null ? '—' : value.toFixed(1)}</Text>
-      <Text style={styles.pollutantLabel}>{label}</Text>
+      <Text style={[styles.unitNote, { color: theme.subtle }]}>Modeled estimates · particles and ozone in µg/m³ · US AQI scale</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: { marginBottom: 27 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 20, padding: 17 },
+  card: { borderRadius: 20, padding: 17 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   aqiWrap: { minWidth: 55, alignItems: 'center' },
-  aqi: { color: '#30312B', fontSize: 28, lineHeight: 32, fontWeight: '700' },
-  aqiLabel: { color: '#898B82', fontSize: 8, letterSpacing: 1.1, marginTop: 2 },
+  aqi: { fontSize: 28, lineHeight: 32, fontWeight: '700' },
+  aqiLabel: { fontSize: 8, letterSpacing: 1.1, marginTop: 2 },
   statusWrap: { flex: 1 },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
   status: { fontSize: 12, fontWeight: '700' },
-  advice: { color: '#77786F', fontSize: 11, lineHeight: 16, marginTop: 5 },
-  divider: { height: 1, backgroundColor: '#F0EFEA', marginVertical: 14 },
+  advice: { fontSize: 11, lineHeight: 16, marginTop: 5 },
+  divider: { height: 1, marginVertical: 14 },
   pollutants: { flexDirection: 'row' },
-  pollutant: { flex: 1 },
-  pollutantValue: { color: '#30312B', fontSize: 14, fontWeight: '600' },
-  pollutantLabel: { color: '#898B82', fontSize: 8, letterSpacing: 1, marginTop: 3 },
   loading: { minHeight: 90, alignItems: 'center', justifyContent: 'center' },
   errorRow: { minHeight: 75, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  errorText: { flex: 1, color: '#833D3B', fontSize: 12, lineHeight: 18 },
-  retry: { color: '#833D3B', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  staleNotice: { color: '#A17A27', fontSize: 10, marginTop: 10 },
-  unitNote: { color: '#A0A198', fontSize: 9, marginTop: 8, marginLeft: 2 },
+  errorText: { flex: 1, fontSize: 12, lineHeight: 18 },
+  retry: { fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  staleNotice: { fontSize: 10, marginTop: 10 },
+  unitNote: { fontSize: 9, marginTop: 8, marginLeft: 2 },
 });

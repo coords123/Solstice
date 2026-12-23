@@ -9,11 +9,14 @@ import CloudRain from 'lucide-react-native/icons/cloud-rain';
 import CloudSnow from 'lucide-react-native/icons/cloud-snow';
 import CloudSun from 'lucide-react-native/icons/cloud-sun';
 import Droplets from 'lucide-react-native/icons/droplets';
+import Eye from 'lucide-react-native/icons/eye';
+import Gauge from 'lucide-react-native/icons/gauge';
 import MapPin from 'lucide-react-native/icons/map-pin';
 import Moon from 'lucide-react-native/icons/moon';
 import Navigation from 'lucide-react-native/icons/navigation';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
 import Search from 'lucide-react-native/icons/search';
+import Settings from 'lucide-react-native/icons/settings';
 import Star from 'lucide-react-native/icons/star';
 import Sun from 'lucide-react-native/icons/sun';
 import Sunrise from 'lucide-react-native/icons/sunrise';
@@ -44,11 +47,14 @@ const icons = {
   thunderstorm: CloudLightning,
   wind: Wind,
   humidity: Droplets,
+  eye: Eye,
+  gauge: Gauge,
   thermometer: Thermometer,
   sunrise: Sunrise,
   sunset: Sunset,
   navigation: Navigation,
   search: Search,
+  settings: Settings,
   refresh: RefreshCw,
   star: Star,
   close: X,

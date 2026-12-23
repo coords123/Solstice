@@ -1,12 +1,25 @@
-import type { AirQuality, Forecast, Place, SearchResult } from '../types/weather';
+import type { AirQuality, CurrentWeather, Forecast, Place, SearchResult } from '../types/weather';
+
+export async function fetchCurrentWeather(place: Place): Promise<CurrentWeather> {
+  const params = new URLSearchParams({
+    latitude: String(place.latitude),
+    longitude: String(place.longitude),
+    current: 'temperature_2m,weather_code,is_day',
+    temperature_unit: 'fahrenheit',
+    timezone: 'auto',
+  });
+  const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params.toString()}`);
+  if (!response.ok) throw new Error('Current weather for this saved city is unavailable.');
+  return response.json() as Promise<CurrentWeather>;
+}
 
 export async function fetchForecast(place: Place): Promise<Forecast> {
   const params = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day,uv_index',
+    current: 'temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code,is_day,uv_index,dew_point_2m,visibility,surface_pressure,cloud_cover',
     hourly: 'temperature_2m,precipitation_probability,weather_code,is_day',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,sunrise,sunset,daylight_duration,precipitation_probability_max,precipitation_sum,wind_gusts_10m_max',
     temperature_unit: 'fahrenheit',
     wind_speed_unit: 'mph',
     precipitation_unit: 'inch',
