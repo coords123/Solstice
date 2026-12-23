@@ -1,11 +1,19 @@
 {
   "expo": {
-    "name": "Weather",
-    "slug": "Weather",
+    "name": "Solstice",
+    "slug": "solstice",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Solstice to use your location to show local weather."
+        }
+      ]
+    ],
     "ios": {
       "supportsTablet": true
     },
